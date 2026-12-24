@@ -138,12 +138,117 @@ def pestana_previsiones(preds: pd.DataFrame, outs: pd.DataFrame) -> str:
     )
 
 
-def pestana_historico(precios: dict, noticias: int) -> str:
+MAPA_NOTICIAS = {"IBEX 35": "IBEX35", "S&P 500": "SP500"}
+
+
+def estudio_movimientos(precios: dict, umbral: float = 1.0, max_dias: int = 40) -> str:
+    """Días con subida o bajada de al menos `umbral` %, con los titulares de ese día y el anterior.
+
+    Muestra coincidencias de prensa, no causas. No cambia ninguna predicción.
+    """
+    secciones = []
+    for activo, serie in precios.items():
+        indice = MAPA_NOTICIAS.get(activo)
+        if not indice or len(serie) < 3:
+            continue
+        noticias = core.load_news(indice)
+        if not noticias.empty:
+            noticias = noticias.assign(dia=pd.to_datetime(noticias["publicado_utc"], utc=True).dt.tz_convert(None).dt.strftime("%Y-%m-%d"))
+        filas = []
+        for i in range(1, len(serie)):
+            fecha, cierre = serie[i]
+            cambio = (cierre / serie[i - 1][1] - 1) * 100
+            if abs(cambio) < umbral:
+                continue
+            anterior = serie[i - 1][0]
+            if not noticias.empty:
+                titulares = noticias[noticias["dia"].isin([fecha, anterior])]["titular"].tolist()[:4]
+            else:
+                titulares = []
+            lista = "".join(f"<li>{_esc(t)}</li>" for t in titulares) or "<li class='muted'>Sin titulares guardados este día.</li>"
+            clase = "sube" if cambio > 0 else "baja"
+            filas.append((fecha, f"<div style='margin:10px 0'><b class='{clase}'>{fecha}: {cambio:+.1f} %</b><ul>{lista}</ul></div>"))
+        filas = filas[-max_dias:][::-1]
+        cuerpo = "".join(h for _, h in filas) or "<p class='muted'>Sin días con movimientos de ese tamaño.</p>"
+        secciones.append(f"<h2>{_esc(activo)}</h2>{cuerpo}")
+    if not secciones:
+        return ""
+    return (
+        "<section class='card'><h2>Días con movimientos</h2>"
+        "<p class='pequeno'>Titulares publicados ese día o el anterior. Son coincidencias de prensa, no causas.</p>"
+        + "".join(secciones) + "</section>"
+    )
+
+
+def probabilidades_factores(precios: dict, lexico: dict, meses: int = 6) -> str:
+    """Probabilidad de subida o bajada en la sesión siguiente, según factores pasados.
+
+    Factores: subida o bajada de la sesión anterior, y tono de los titulares del día.
+    Son coincidencias históricas, no causas. Con pocos casos, el resultado no es fiable.
+    """
+    filas_html = []
+    for activo, serie in precios.items():
+        indice = MAPA_NOTICIAS.get(activo)
+        if not indice or len(serie) < 40:
+            continue
+        limite = (pd.Timestamp(serie[-1][0]) - pd.DateOffset(months=meses)).strftime("%Y-%m-%d")
+        serie = [s for s in serie if s[0] >= limite]
+        noticias = core.load_news(indice)
+        if not noticias.empty:
+            noticias = noticias.assign(dia=pd.to_datetime(noticias["publicado_utc"], utc=True).dt.tz_convert(None).dt.strftime("%Y-%m-%d"))
+        grupos = {"Subió la sesión anterior": [], "Bajó la sesión anterior": [],
+                  "Titulares positivos ese día": [], "Titulares negativos ese día": []}
+        for i in range(1, len(serie) - 1):
+            ayer_ret = serie[i][1] / serie[i - 1][1] - 1
+            manana_sube = serie[i + 1][1] > serie[i][1]
+            if ayer_ret > 0.003:
+                grupos["Subió la sesión anterior"].append(manana_sube)
+            elif ayer_ret < -0.003:
+                grupos["Bajó la sesión anterior"].append(manana_sube)
+            if not noticias.empty:
+                fecha = serie[i][0]
+                titulares = noticias[noticias["dia"].isin([fecha])]["titular"].tolist()
+                if titulares:
+                    tono, _ = core.news_score(titulares, lexico)
+                    if tono > 0.2:
+                        grupos["Titulares positivos ese día"].append(manana_sube)
+                    elif tono < -0.2:
+                        grupos["Titulares negativos ese día"].append(manana_sube)
+        filas = []
+        for nombre, casos in grupos.items():
+            n = len(casos)
+            if n == 0:
+                filas.append(f"<tr><td>{_esc(nombre)}</td><td>0</td><td class='muted'>sin casos</td></tr>")
+                continue
+            subidas = sum(casos)
+            p = subidas / n
+            aviso = "" if n >= 30 else " <span class='pequeno'>(pocos casos)</span>"
+            filas.append(
+                f"<tr><td>{_esc(nombre)}</td><td>{n}</td>"
+                f"<td>Sube {p:.0%} · Baja {1 - p:.0%}{aviso}</td></tr>"
+            )
+        filas_html.append(
+            f"<h2>{_esc(activo)}</h2><table><tr><th>Caso</th><th>Sesiones</th><th>Siguiente sesión</th></tr>"
+            + "".join(filas) + "</table>"
+        )
+    if not filas_html:
+        return ""
+    return (
+        "<section class='card'><h2>Qué acompañó a las subidas y bajadas</h2>"
+        "<p class='pequeno'>Frecuencias de los últimos seis meses. Son coincidencias, no causas. "
+        "Con menos de 30 casos no sacamos conclusiones.</p>"
+        + "".join(filas_html) + "</section>"
+    )
+
+
+def pestana_historico(precios: dict, noticias: int, lexico: dict | None = None) -> str:
     bloques = "".join(f"<section class='card'>{grafico_svg(precios[n], n)}</section>" for n in precios)
     return (
         bloques
-        + f"<section class='card'><p>Titulares guardados desde el inicio: <b>{noticias}</b>. "
-        "El histórico con noticias crece cada día que el sistema recoge titulares.</p></section>"
+        + (probabilidades_factores(precios, lexico) if lexico else "")
+        + estudio_movimientos(precios)
+        + f"<section class='card'><p>Titulares guardados: <b>{noticias}</b>. "
+        "El histórico crece con cada recogida diaria.</p></section>"
     )
 
 
@@ -217,7 +322,7 @@ def build(out_dir: Path = DOCS) -> Path:
     pestanas = [
         ("info", "Información", pestana_informacion(preds, outs)),
         ("prev", "Previsión frente a real", pestana_previsiones(preds, outs)),
-        ("hist", "Histórico", pestana_historico({k: precios[k] for k in precios}, noticias)),
+        ("hist", "Histórico", pestana_historico({k: precios[k] for k in precios}, noticias, main.load_cfg()["lexico"])),
         ("sim", "Simulador", pestana_simulador(datos_js)),
     ]
     botones = "".join(
