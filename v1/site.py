@@ -56,6 +56,41 @@ def precios_2_anios() -> dict:
     return datos
 
 
+def precios_24h() -> dict:
+    """Precios cada 15 minutos de las últimas 24 horas de datos disponibles, por activo.
+
+    Yahoo da los datos con retraso y el mercado está cerrado de noche y en festivos,
+    así que la ventana termina en el último dato disponible, no en la hora actual.
+    """
+    import yfinance as yf
+
+    datos = {}
+    for nombre, ticker in ACTIVOS.items():
+        try:
+            df = yf.download(ticker, period="5d", interval="15m", auto_adjust=True, progress=False)
+        except Exception:
+            datos[nombre] = []
+            continue
+        if df is None or df.empty:
+            datos[nombre] = []
+            continue
+        cierre = df["Close"]
+        if isinstance(cierre, pd.DataFrame):
+            cierre = cierre.iloc[:, 0]
+        cierre = cierre.dropna()
+        idx = cierre.index
+        idx = idx.tz_localize("UTC") if idx.tz is None else idx
+        idx = idx.tz_convert("Europe/Madrid")
+        cierre.index = idx
+        if cierre.empty:
+            datos[nombre] = []
+            continue
+        corte = cierre.index[-1] - pd.Timedelta(hours=24)
+        cierre = cierre[cierre.index >= corte]
+        datos[nombre] = [[t.strftime("%Y-%m-%d %H:%M"), round(float(v), 4)] for t, v in cierre.items()]
+    return datos
+
+
 def predicciones_para_simulador() -> list[dict]:
     p = core.load_predictions()
     if p.empty:
@@ -252,6 +287,47 @@ def pestana_historico(precios: dict, noticias: int, lexico: dict | None = None) 
     )
 
 
+def pestana_24h(datos_js24: str) -> str:
+    """Botones para elegir activo y gráfico de las últimas 24 horas, dibujado en el móvil."""
+    botones = "".join(
+        f"<button type='button' data-activo='{_esc(n)}' aria-pressed='{'true' if i == 0 else 'false'}'>{_esc(n)}</button>"
+        for i, n in enumerate(ACTIVOS)
+    )
+    return f"""
+<section class='card'>
+<p class='pequeno'>Elige un activo. Muestra los últimos datos de 15 minutos de las últimas 24 horas. Yahoo los da con retraso y la app se actualiza cada dos horas.</p>
+<nav class='tabs' role='group' aria-label='Activo'>{botones}</nav>
+</section>
+<section class='card' aria-live='polite'>
+<div id='grafico24'></div>
+</section>
+<script>
+const D24={datos_js24};
+function dibujar24(nombre){{
+  const s=D24[nombre]||[];
+  const cont=document.getElementById('grafico24');
+  if(s.length<2){{cont.innerHTML="<p class='muted'>No hay datos de las últimas 24 horas para este activo.</p>";return}}
+  const vals=s.map(p=>p[1]);
+  const lo=Math.min(...vals),hi=Math.max(...vals),rango=(hi-lo)||1;
+  const w=520,h=200;
+  const pts=s.map((p,i)=>{{const x=i*w/(s.length-1);const y=h-(p[1]-lo)/rango*(h-10)-5;return x.toFixed(1)+','+y.toFixed(1)}}).join(' ');
+  const cambio=(vals[vals.length-1]/vals[0]-1)*100;
+  const clase=cambio>=0?'sube':'baja';
+  cont.innerHTML=
+    `<h2>${{nombre}}</h2>`+
+    `<p class='${{clase}}'>Últimas 24 horas: ${{cambio>=0?'+':''}}${{cambio.toFixed(2)}} %</p>`+
+    `<svg viewBox='0 0 ${{w}} ${{h}}' width='100%' role='img' aria-label='Evolución de ${{nombre}} en las últimas 24 horas'>`+
+    `<polyline fill='none' stroke='#1d2330' stroke-width='2' points='${{pts}}'/></svg>`+
+    `<p class='pequeno'>De ${{s[0][0]}} a ${{s[s.length-1][0]}} (hora de Madrid)</p>`;
+}}
+document.querySelectorAll('[data-activo]').forEach(b=>b.addEventListener('click',()=>{{
+  document.querySelectorAll('[data-activo]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  dibujar24(b.dataset.activo);
+}}));
+dibujar24(document.querySelector('[data-activo]').dataset.activo);
+</script>"""
+
+
 def pestana_simulador(datos_js: str) -> str:
     opciones = "".join(f"<option>{_esc(n)}</option>" for n in ACTIVOS)
     return f"""
@@ -316,6 +392,7 @@ def build(out_dir: Path = DOCS) -> Path:
     preds = core.load_predictions()
     outs = core.load_outcomes()
     precios = precios_2_anios()
+    precios24 = precios_24h()
     noticias = len(core.load_news("IBEX35")) + len(core.load_news("SP500"))
     datos_js = json.dumps({"precios": precios, "predicciones": predicciones_para_simulador()}, ensure_ascii=False)
 
@@ -323,6 +400,7 @@ def build(out_dir: Path = DOCS) -> Path:
         ("info", "Información", pestana_informacion(preds, outs)),
         ("prev", "Previsión frente a real", pestana_previsiones(preds, outs)),
         ("hist", "Histórico", pestana_historico({k: precios[k] for k in precios}, noticias, main.load_cfg()["lexico"])),
+        ("h24", "Últimas 24 h", pestana_24h(json.dumps(precios24, ensure_ascii=False))),
         ("sim", "Simulador", pestana_simulador(datos_js)),
     ]
     botones = "".join(
