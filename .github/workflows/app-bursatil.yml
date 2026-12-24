@@ -37,7 +37,7 @@ jobs:
           python main.py recoger
           if [ "$HORA" = "08" ]; then python main.py predecir; fi
           if [ "$HORA" = "09" ]; then python main.py evaluar; fi
-          python main.py panel
+          python site.py
 
       - name: Guardar datos y pantalla
         run: |
