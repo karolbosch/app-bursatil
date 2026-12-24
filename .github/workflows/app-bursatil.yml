@@ -43,7 +43,8 @@ jobs:
         run: |
           git config user.name "app-bursatil-bot"
           git config user.email "app-bursatil-bot@users.noreply.github.com"
-          git add -A v1/datos v1/docs
+          rm -rf docs && cp -r v1/docs docs
+          git add -A v1/datos v1/docs docs
           if git diff --cached --quiet; then
             echo "Sin cambios"
           else
