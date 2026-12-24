@@ -34,6 +34,7 @@ jobs:
         run: |
           HORA=$(TZ=Europe/Madrid date +%H)
           echo "Hora local Madrid: $HORA"
+          python historico.py
           python main.py recoger
           if [ "$HORA" = "08" ]; then python main.py predecir; fi
           if [ "$HORA" = "09" ]; then python main.py evaluar; fi
