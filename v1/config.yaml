@@ -1,0 +1,52 @@
+# Versión 1 del modelo. Estos parámetros quedan CONGELADOS entre revisiones mensuales.
+# Cualquier cambio requiere subir "version" y dejar constancia en CAMBIOS.md.
+
+version: "1.0"
+
+indices:
+  IBEX35:
+    ticker: "^IBEX"
+    noticias_url: "https://news.google.com/rss/search?q=Ibex+35+bolsa&hl=es&gl=ES&ceid=ES:es"
+    zona_horaria: "Europe/Madrid"
+  SP500:
+    ticker: "^GSPC"
+    noticias_url: "https://news.google.com/rss/search?q=S%26P+500+wall+street&hl=es&gl=ES&ceid=ES:es"
+    zona_horaria: "America/New_York"
+
+# Regla de predicción: puntuación = w_momentum * momentum + w_noticias * tono
+reglas:
+  w_momentum: 0.5
+  w_noticias: 0.5
+  umbral_decision: 0.5        # |puntuación| >= umbral => sube/baja; si no, neutral
+  banda_momentum: 0.003       # movimiento de ayer por debajo de 0,3 % cuenta como neutro
+  hora_corte: "08:30"         # las noticias deben haberse publicado antes de esta hora local
+
+# Léxico sencillo (v1). Es deliberadamente simple y explicable.
+lexico:
+  positivas:
+    - sube
+    - subida
+    - rally
+    - récord
+    - supera
+    - mejora
+    - gana
+    - beneficios
+    - alza
+    - rebota
+    - acuerdo
+    - recorte de tipos
+    - buenos resultados
+  negativas:
+    - cae
+    - caída
+    - pierde
+    - desploma
+    - hunde
+    - recorta
+    - rebaja
+    - alerta
+    - temor
+    - recesión
+    - sube los tipos
+    - inflación
