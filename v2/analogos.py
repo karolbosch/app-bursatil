@@ -186,15 +186,40 @@ def bloque_empresa_resumen(f, noticias_todas: list[Noticia], precios: dict[str, 
             "<h3>Historial del último año ante noticias parecidas</h3>" + historial_relevante(grupos))
 
 
+def linea_resumen(f, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
+                   indice: pd.Series, hasta: date) -> str:
+    """Una línea por empresa para el resumen de arriba."""
+    t = f["ticker"]
+    propias = [n for n in noticias_todas if n.ticker == t]
+    del_ultimo_ano = [n for n in propias if 0 <= (hasta - n.fecha).days <= DIAS_HISTORIAL]
+    recientes = [n for n in propias if 0 <= (hasta - n.fecha).days <= DIAS_RECIENTES
+                 and n.tipo not in impacto.EXCLUIDOS]
+    grupos = [buscar_analogos(n, del_ultimo_ano, precios, indice) for n in recientes]
+    partes = []
+    for k in impacto.VENTANAS:
+        v = [a.cambios[k] for g in grupos for a in g if a.cambios[k] is not None]
+        if v:
+            subidas = sum(1 for x in v if x > 0)
+            partes.append(f"a {k} {'sesión' if k == 1 else 'sesiones'}: subió en {subidas} de {len(v)} casos")
+    hist = "; ".join(partes) if partes else "sin noticias parecidas en el último año"
+    return (f"<tr><td><a href='#{t.replace('.', '-')}'>{_html_esc(f['nombre'])}</a></td>"
+            f"<td>{len(recientes)}</td><td>{hist}</td></tr>")
+
+
+def _html_esc(x) -> str:
+    import html as _h
+    return _h.escape(str(x))
+
+
 def generar_resumen_html(catalogo, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
                          indice: pd.Series, hasta: date) -> str:
     import pantalla
+    filas = "".join(linea_resumen(f, noticias_todas, precios, indice, hasta) for _, f in catalogo.iterrows())
     bloques = []
-    for i, (_, f) in enumerate(catalogo.iterrows()):
+    for _, f in catalogo.iterrows():
         contenido = bloque_empresa_resumen(f, noticias_todas, precios, indice, hasta)
-        abierto = " open" if i == 0 else ""
-        bloques.append(f"<details{abierto}><summary><h2>{pantalla._e(f['nombre'])}</h2></summary>"
-                       f"<div class='bloque'>{contenido}</div></details>")
+        bloques.append(f"<details id='{f['ticker'].replace('.', '-')}'><summary><h2>{pantalla._e(f['nombre'])}</h2>"
+                       f"</summary><div class='bloque'>{contenido}</div></details>")
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -202,13 +227,19 @@ def generar_resumen_html(catalogo, noticias_todas: list[Noticia], precios: dict[
 <title>Qué pasa con cada empresa y qué pasó antes</title><style>{pantalla.CSS}</style></head>
 <body><main>
 <h1>Qué pasa con cada empresa y qué pasó antes</h1>
-<p class='intro'>Datos hasta el {pantalla._e(hasta.isoformat())}. Pulsa una empresa para ver su gráfico, sus noticias recientes y lo que ocurrió antes en situaciones parecidas.</p>
+<p class='intro'>Datos hasta el {pantalla._e(hasta.isoformat())}.</p>
+<section class='resumen'><h2>Resumen</h2>
+<table><thead><tr><th>Empresa</th><th>Noticias últimos 7 días</th><th>Historial del último año ante noticias parecidas</th></tr></thead>
+<tbody>{filas}</tbody></table>
+<p><small>Pulsa el nombre de la empresa para ver su gráfico y el detalle. El historial es lo que pasó antes, no una predicción.</small></p>
+</section>
 <section class='como-leer'><h2>Cómo leer esto</h2><ol>
 <li><strong>Es información, no un consejo.</strong> No dice si conviene comprar o vender, ni qué pasará.</li>
 <li><strong>Noticias parecidas</strong> se buscan por palabras del titular. Puede haber coincidencias sin relación: lee los titulares.</li>
 <li><strong>Lo que pasó después</strong> es historia. Que haya ocurrido antes no prueba que vuelva a ocurrir ni que una noticia lo cause.</li>
 <li><strong>Pocos casos</strong> significa que hay muy pocos datos para concluir algo.</li>
 </ol></section>
+<h2>Detalle por empresa</h2>
 {''.join(bloques)}
 <footer>Borrador para revisar. No está publicado.</footer>
 </main></body></html>
