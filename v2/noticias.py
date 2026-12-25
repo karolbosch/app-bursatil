@@ -33,7 +33,7 @@ PATRONES = {
     "prevision": [r"\bprev", r"\bestim", r"\bpronostic", r"\bproyect", r"\bobjetivo", r"\bpotencial\b",
                   r"\bpuede (seguir )?subir", r"\bve un\b", r"\bsitu(an|a)\b", r"\bprobabilidad",
                   r"\balcanzar", r"\besper", r"\bpodria", r"\bpodrian", r"\bdispararse", r"\brecuperar hasta"],
-    "opinion": [r"\bopina", r"\brecomend", r"\bcreemos\b", r"\bcree que", r"\banalistas?\b", r"\bconfian\b",
+    "opinion": [r"\bmerece la pena\b", r"\bopina", r"\brecomend", r"\bcreemos\b", r"\bcree que", r"\banalistas?\b", r"\bconfian\b",
                 r"\bconvence", r"\boportunidad de", r"\bbuen momento", r"\bencumbra", r"\bzona clave",
                 r"\bpeligro", r"\bnecesario pero", r"\bdeberia", r"\bdeberian", r"\binfravalorad", r"\bsobrevalorad"],
     "hecho": [r"\bcompr", r"\bvend[eo]\b", r"\binvierte", r"\binvierten\b", r"\bfirma", r"\blanz", r"\boferta",
