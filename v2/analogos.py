@@ -135,14 +135,60 @@ def bloque_resumen(ticker: str, noticias_empresa: list[Noticia], historico: list
     return "".join(partes)
 
 
+def historial_relevante(recientes_con_analogos: list[list[Analogo]]) -> str:
+    """Cuántas veces subió o bajó la acción tras noticias parecidas, por ventana. Solo historia."""
+    filas = []
+    for k in impacto.VENTANAS:
+        v = [a.cambios[k] for grupo in recientes_con_analogos for a in grupo if a.cambios[k] is not None]
+        if not v:
+            continue
+        subidas = sum(1 for x in v if x > 0)
+        bajadas = len(v) - subidas
+        aviso = "" if len(v) >= impacto.MINIMO_CASOS else " <span class='pocos'>Pocos casos: no es fiable.</span>"
+        filas.append(f"<li>A {k} {'sesión' if k == 1 else 'sesiones'}: subió en {subidas} y bajó en {bajadas} "
+                     f"de {len(v)} casos ({explicar.pct(100 * subidas / len(v))} % de subidas).{aviso}</li>")
+    if not filas:
+        return "<p>No hay suficientes noticias parecidas en el historial para calcular nada.</p>"
+    return ("<p><strong>Lo que pasó en el pasado con noticias parecidas</strong> "
+            "(frente al Ibex 35; no predice lo que pasará):</p><ul>" + "".join(filas) + "</ul>")
+
+
+def marcas_grafico(noticias_empresa: list[Noticia], serie: pd.Series, anos: int = 2,
+                   hasta: date | None = None) -> list[tuple[date, float | None, str]]:
+    salida = []
+    for n in noticias_empresa:
+        if n.tipo in impacto.EXCLUIDOS:
+            continue
+        if hasta is not None and (hasta - n.fecha).days > anos * 366:
+            continue
+        r1 = impacto.rendimiento(serie, n.fecha, 1)
+        texto = f"{n.fecha.day}/{n.fecha.month}/{n.fecha.year}: {n.titular}"
+        salida.append((n.fecha, r1, texto))
+    return salida
+
+
+def bloque_empresa_resumen(f, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
+                           indice: pd.Series, hasta: date) -> str:
+    import grafico
+    import pantalla
+    t = f["ticker"]
+    serie = precios[t]
+    propias = [n for n in noticias_todas if n.ticker == t]
+    grafico_html = grafico.svg_precio(serie, marcas_grafico(propias, serie, 2, hasta), hasta)
+    recientes = [n for n in propias if 0 <= (hasta - n.fecha).days <= DIAS_RECIENTES
+                 and n.tipo not in impacto.EXCLUIDOS]
+    grupos = [buscar_analogos(n, propias, precios, indice) for n in recientes]
+    return ("<h3>Gráfico de dos años</h3>" + grafico_html +
+            "<h3>Lo relevante ahora</h3>" + bloque_resumen(t, propias, propias, precios, indice, hasta) +
+            "<h3>Historial ante noticias parecidas</h3>" + historial_relevante(grupos))
+
+
 def generar_resumen_html(catalogo, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
                          indice: pd.Series, hasta: date) -> str:
     import pantalla
     bloques = []
     for i, (_, f) in enumerate(catalogo.iterrows()):
-        t = f["ticker"]
-        contenido = bloque_resumen(t, [n for n in noticias_todas if n.ticker == t], noticias_todas,
-                                   precios, indice, hasta)
+        contenido = bloque_empresa_resumen(f, noticias_todas, precios, indice, hasta)
         abierto = " open" if i == 0 else ""
         bloques.append(f"<details{abierto}><summary><h2>{pantalla._e(f['nombre'])}</h2></summary>"
                        f"<div class='bloque'>{contenido}</div></details>")
@@ -150,14 +196,14 @@ def generar_resumen_html(catalogo, noticias_todas: list[Noticia], precios: dict[
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Resumen: qué pasa y qué pasó antes</title><style>{pantalla.CSS}</style></head>
+<title>Qué pasa con cada empresa y qué pasó antes</title><style>{pantalla.CSS}</style></head>
 <body><main>
-<h1>Resumen: qué pasa y qué pasó antes</h1>
-<p class='intro'>Datos hasta el {pantalla._e(hasta.isoformat())}. Para cada noticia reciente se buscan noticias parecidas del pasado y lo que hizo la acción después, frente al Ibex 35.</p>
+<h1>Qué pasa con cada empresa y qué pasó antes</h1>
+<p class='intro'>Datos hasta el {pantalla._e(hasta.isoformat())}. Pulsa una empresa para ver su gráfico, sus noticias recientes y lo que ocurrió antes en situaciones parecidas.</p>
 <section class='como-leer'><h2>Cómo leer esto</h2><ol>
 <li><strong>Es información, no un consejo.</strong> No dice si conviene comprar o vender, ni qué pasará.</li>
-<li><strong>Noticias parecidas</strong> se buscan por palabras del titular. Puede haber coincidencias que no tengan nada que ver: lee los titulares.</li>
-<li><strong>Lo que pasó después</strong> es lo que ocurrió en esas fechas. No prueba que la noticia lo causara.</li>
+<li><strong>Noticias parecidas</strong> se buscan por palabras del titular. Puede haber coincidencias sin relación: lee los titulares.</li>
+<li><strong>Lo que pasó después</strong> es historia. Que haya ocurrido antes no prueba que vuelva a ocurrir ni que una noticia lo cause.</li>
 <li><strong>Pocos casos</strong> significa que hay muy pocos datos para concluir algo.</li>
 </ol></section>
 {''.join(bloques)}
