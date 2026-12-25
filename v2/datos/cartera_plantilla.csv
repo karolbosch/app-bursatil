@@ -1,0 +1,6 @@
+fecha,tipo,activo,participaciones,precio,comision,importe,divisa
+2026-01-15,aportacion,,0,0,0,6000,EUR
+2026-01-16,compra,SAN.MC,100,4.50,2,0,EUR
+2026-02-15,aportacion,,0,0,0,500,EUR
+2026-02-16,compra,SAN.MC,50,4.20,2,0,EUR
+2026-03-10,dividendo,SAN.MC,0,0,0,25,EUR

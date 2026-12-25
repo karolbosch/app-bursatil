@@ -1,0 +1,8 @@
+fecha,tipo,activo,participaciones,precio,comision,importe,divisa
+2025-06-02,aportacion,,0,0.0,0,6000,EUR
+2025-06-02,compra,IBE.MC,100,15.1603,2,0,EUR
+2025-06-02,compra,SAN.MC,300,6.7859,2,0,EUR
+2025-07-01,aportacion,,0,0.0,0,500,EUR
+2025-10-01,aportacion,,0,0.0,0,500,EUR
+2025-10-01,compra,IBE.MC,30,15.6413,2,0,EUR
+2025-12-01,dividendo,IBE.MC,0,0.0,0,45,EUR

@@ -1,0 +1,4 @@
+nombre,ticker,isin,mercado,pais,sector,divisa,capitalizacion,tipo,horario,liquidez,disponible_residentes_es,kid_prips,fuente
+Iberdrola,IBE.MC,,BME,España,Utilities,EUR,,accion,,,,,manual (verificar ISIN)
+Banco Santander,SAN.MC,,BME,España,Financial Services,EUR,,accion,,,,,manual (verificar ISIN)
+Apple Inc.,AAPL,,NMS,United States,Technology,USD,,accion,,,,,yahoo (sin verificar)
