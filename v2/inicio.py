@@ -103,6 +103,10 @@ def generar(catalogo: pd.DataFrame, noticias: list[nt.Noticia], precios: dict[st
 body{{font-family:system-ui,sans-serif;line-height:1.5;margin:0}}
 main{{max-width:760px;margin:0 auto;padding:16px}}
 section{{margin:20px 0;padding:12px 16px;border:1px solid #d0d7de;border-radius:10px}}
+.pestanas{{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}}
+.pestanas button{{padding:8px 12px;border:1px solid #9aa0a6;border-radius:8px;background:none;color:inherit;font-size:15px;cursor:pointer}}
+.pestanas button.activa{{background:#3b6fb6;color:#fff;border-color:#3b6fb6}}
+.panel{{display:none}} .panel.activo{{display:block}}
 table{{width:100%;border-collapse:collapse;font-size:15px}}
 th,td{{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}}
 .sube{{color:#13703a;font-weight:600}} .baja{{color:#b42318;font-weight:600}}
@@ -111,23 +115,36 @@ th,td{{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}}
 <body><main>
 <h1>Aprender bolsa paso a paso</h1>
 <p>Datos hasta el {hasta.isoformat()}. Es información para aprender, no un consejo de compra ni de venta.</p>
-<section><h2>1. Tu simulador</h2>
-<p>Dinero simulado, sin riesgo real. Tú decides cada compra y cada venta en el archivo de operaciones.</p>
-{resumen_sim}</section>
-<section><h2>2. Empresas de la semana</h2>
-<h3>Han subido esta semana ({len(filas_sube)})</h3>
+<nav class='pestanas' role='tablist'>
+<button role='tab' class='activa' data-tab='t-inicio'>Inicio</button>
+<button role='tab' data-tab='t-empresas'>Empresas</button>
+<button role='tab' data-tab='t-simulador'>Mi simulador</button>
+<button role='tab' data-tab='t-glosario'>Palabras básicas</button>
+</nav>
+<div class='panel activo' id='t-inicio'>
+<section><h2>Esta semana</h2>
+<p>Qué se ha movido en las últimas cinco sesiones. Solo describe el movimiento, no dice si es bueno o malo.</p>
+<h3>Han subido ({len(filas_sube)})</h3>
 {tabla_sube}
-<h3>Han bajado esta semana ({len(filas_baja)})</h3>
+<h3>Han bajado ({len(filas_baja)})</h3>
 {tabla_baja}
 {('<h3>Sin datos</h3>' + tabla_sin) if sin_datos else ''}
-<p>Solo describe lo que se ha movido. No dice si es bueno o malo.</p></section>
+</section></div>
+<div class='panel' id='t-empresas'>
 <section><h2>Detalle por empresa</h2>
 <p>Pulsa una empresa para ver su gráfico, sus noticias recientes y lo que pasó antes en casos parecidos.</p>
-{bloques}</section>
-<section><h2>3. Palabras básicas</h2><ul>{glosario}</ul></section>
+{bloques}</section></div>
+<div class='panel' id='t-simulador'>
+<section><h2>Mi simulador</h2>
+<p>Dinero simulado, sin riesgo real. Tú decides cada compra y cada venta en el archivo <code>datos/operaciones_simuladas.csv</code>, y aquí ves qué habría pasado con tu inversión.</p>
+{resumen_sim}</section></div>
+<div class='panel' id='t-glosario'>
+<section><h2>Palabras básicas</h2><ul>{glosario}</ul></section></div>
 </main>
 <script>
-function abrirDestino(){{var d=location.hash&&document.querySelector(location.hash);if(d&&d.tagName==='DETAILS'){{d.open=true;d.scrollIntoView();}}}}
+function mostrar(id){{document.querySelectorAll('.panel').forEach(function(p){{p.classList.toggle('activo',p.id===id);}});document.querySelectorAll('.pestanas button').forEach(function(b){{b.classList.toggle('activa',b.dataset.tab===id);}});}}
+document.querySelectorAll('.pestanas button').forEach(function(b){{b.addEventListener('click',function(){{mostrar(b.dataset.tab);window.scrollTo(0,0);}});}});
+function abrirDestino(){{var d=location.hash&&document.querySelector(location.hash);if(d&&d.tagName==='DETAILS'){{mostrar('t-empresas');d.open=true;d.scrollIntoView();}}}}
 window.addEventListener('hashchange',abrirDestino);abrirDestino();
 </script></body></html>
 """
