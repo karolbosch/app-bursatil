@@ -242,7 +242,9 @@ def test_pantalla_escapa_html_y_lleva_el_aviso():
     malo = nt.Noticia("SAN.MC", date(2026, 12, 22), "<script>alert(1)</script>", "F&F", "https://ej.com/?a=1&b=2", "hecho")
     cat = pd.DataFrame({"ticker": ["SAN.MC"], "nombre": ["Banco Santander"]})
     df = impacto.impactos([malo], {"SAN.MC": _serie([100] * 400, "2026-01-01")}, _serie([100] * 400, "2026-01-01"))
-    html = pantalla.generar_html(cat, [malo], df, "2026-12-25")
+    bloque = pantalla.bloque_empresa("SAN.MC", [malo], df, [], [malo], {})
+    html = pantalla.generar_html(cat, [malo], df, "2026-12-25", explicaciones={"SAN.MC": bloque})
     assert "<script>alert" not in html and "&lt;script&gt;" in html
-    assert "no recomendación" in html and "no compra ni vende" in html
+    assert "Es información, no un consejo" in html and "Cómo leer esta página" in html
     assert "<details open>" in html and "Banco Santander" in html
+

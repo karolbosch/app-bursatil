@@ -66,7 +66,7 @@ def test_frase_no_afirma_causa():
     movs = explicar.movimientos_grandes(s, _serie([100] * 5), [_n(date(2026, 12, 3))])
     frase = explicar.frase_movimiento(movs[0])
     assert "causó" not in frase and "provocó" not in frase
-    assert "subida" in frase
+    assert "subió" in frase and "%" in frase
 
 
 def test_historial_marca_pocos_casos():
@@ -74,7 +74,7 @@ def test_historial_marca_pocos_casos():
                        "anormal_1": [0.01, 0.02, -0.01], "anormal_3": [None] * 3, "anormal_5": [None] * 3})
     h = explicar.historial_por_tipo(df, "SAN.MC")
     assert h["hecho"]["casos"] == 3 and h["hecho"]["aviso"] is True
-    assert "Es el pasado" in explicar.frase_historial("hecho", h["hecho"])
+    assert "Pocos casos" in explicar.frase_historial("hecho", h["hecho"])
 
 
 def test_historial_vacio_no_falla():

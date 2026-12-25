@@ -91,18 +91,33 @@ def recientes(noticias: list[Noticia], ticker: str, hasta: date, dias: int = DIA
     )
 
 
+def pct(x: float) -> str:
+    """Porcentaje en español: 3,07 %. El signo lo pone la frase, no el número."""
+    return f"{abs(x) * 100:.2f}".replace(".", ",") + " %"
+
+
+def _fecha_larga(d: date) -> str:
+    meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+             "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    return f"{d.day} de {meses[d.month - 1]}"
+
+
 def frase_movimiento(m: Movimiento) -> str:
-    sentido = "subida" if m.rendimiento > 0 else "bajada"
-    txt = f"{sentido} de {m.rendimiento:+.2%} el {m.fecha.isoformat()}"
+    verbo = "subió" if m.rendimiento > 0 else "bajó"
+    txt = f"El {_fecha_larga(m.fecha)} la acción {verbo} un {pct(m.rendimiento)}."
     if m.rendimiento_indice is not None:
-        txt += f" (el índice {m.rendimiento_indice:+.2%})"
+        verbo_i = "subió" if m.rendimiento_indice > 0 else "bajó"
+        txt += f" Ese día el mercado general {verbo_i} un {pct(m.rendimiento_indice)}."
     if not m.noticias:
-        return txt + ". No hay noticias guardadas de ese día ni de la sesión anterior."
-    return txt + ". Noticias de esos días:"
+        return txt + " No tengo noticias guardadas de esos días."
+    return txt + " Estas noticias son de esos días:"
 
 
 def frase_historial(tipo: str, h: dict) -> str:
-    base = f"{ETIQUETA.get(tipo, tipo)}: {h['casos']} casos, mediana {h['mediana']:+.2%} frente al índice a 1 sesión"
+    verbo = "subió" if h["mediana"] > 0 else "bajó"
+    base = (f"Noticias de tipo «{ETIQUETA.get(tipo, tipo)}»: {h['casos']} veces. "
+            f"Al día siguiente, la acción {verbo} de media un {pct(h['mediana'])} "
+            f"frente al mercado general.")
     if h["aviso"]:
-        base += f" (pocos casos, menos de {MINIMO_CASOS})"
-    return base + ". Es el pasado; no predice el movimiento siguiente."
+        base += f" Pocos casos: no saques conclusiones (hacen falta {MINIMO_CASOS})."
+    return base
