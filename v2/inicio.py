@@ -43,8 +43,10 @@ def _pct(x: float) -> str:
 
 def generar(catalogo: pd.DataFrame, noticias: list[nt.Noticia], precios: dict[str, pd.Series],
             indice: pd.Series, ops: pd.DataFrame, hasta: date, capital=simulador.CAPITAL,
-            detalles: dict[str, str] | None = None) -> str:
+            detalles: dict[str, str] | None = None,
+            conclusiones: dict[str, str] | None = None) -> str:
     detalles = detalles or {}
+    conclusiones = conclusiones or {}
     r = simulador.ejecutar(ops, precios, hasta)
     valor = simulador.valor(r, precios, hasta)
     ganancia = valor - capital
@@ -79,7 +81,7 @@ def generar(catalogo: pd.DataFrame, noticias: list[nt.Noticia], precios: dict[st
 
     bloques = "".join(
         f"<details id='{f['ticker'].replace('.', '-')}'><summary><strong>{html.escape(f['nombre'])}</strong></summary>"
-        f"<div class='bloque'>{detalles.get(f['ticker'], '<p>Sin datos.</p>')}</div></details>"
+        f"<div class='bloque'>{conclusiones.get(f['ticker'], '')}{detalles.get(f['ticker'], '<p>Sin datos.</p>')}</div></details>"
         for _, f in catalogo.iterrows())
     glosario = "".join(f"<li><strong>{html.escape(a)}:</strong> {html.escape(b)}</li>" for a, b in GLOSARIO)
     return f"""<!DOCTYPE html>
