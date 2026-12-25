@@ -30,6 +30,7 @@ MIN_PALABRAS_COMUNES = 2
 MIN_PARECIDO = 0.25
 MAX_ANALOGOS = 3
 DIAS_RECIENTES = 7
+DIAS_HISTORIAL = 365  # las comparaciones usan solo el último año
 
 
 def palabras(titular: str) -> set[str]:
@@ -174,13 +175,15 @@ def bloque_empresa_resumen(f, noticias_todas: list[Noticia], precios: dict[str, 
     t = f["ticker"]
     serie = precios[t]
     propias = [n for n in noticias_todas if n.ticker == t]
+    # El historial de comparación se limita al último año
+    del_ultimo_ano = [n for n in propias if 0 <= (hasta - n.fecha).days <= DIAS_HISTORIAL]
     grafico_html = grafico.svg_precio(serie, marcas_grafico(propias, serie, 2, hasta), hasta)
     recientes = [n for n in propias if 0 <= (hasta - n.fecha).days <= DIAS_RECIENTES
                  and n.tipo not in impacto.EXCLUIDOS]
-    grupos = [buscar_analogos(n, propias, precios, indice) for n in recientes]
+    grupos = [buscar_analogos(n, del_ultimo_ano, precios, indice) for n in recientes]
     return ("<h3>Gráfico de dos años</h3>" + grafico_html +
-            "<h3>Lo relevante ahora</h3>" + bloque_resumen(t, propias, propias, precios, indice, hasta) +
-            "<h3>Historial ante noticias parecidas</h3>" + historial_relevante(grupos))
+            "<h3>Lo relevante ahora</h3>" + bloque_resumen(t, propias, del_ultimo_ano, precios, indice, hasta) +
+            "<h3>Historial del último año ante noticias parecidas</h3>" + historial_relevante(grupos))
 
 
 def generar_resumen_html(catalogo, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
