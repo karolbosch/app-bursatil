@@ -42,7 +42,9 @@ def _pct(x: float) -> str:
 
 
 def generar(catalogo: pd.DataFrame, noticias: list[nt.Noticia], precios: dict[str, pd.Series],
-            indice: pd.Series, ops: pd.DataFrame, hasta: date, capital=simulador.CAPITAL) -> str:
+            indice: pd.Series, ops: pd.DataFrame, hasta: date, capital=simulador.CAPITAL,
+            detalles: dict[str, str] | None = None) -> str:
+    detalles = detalles or {}
     r = simulador.ejecutar(ops, precios, hasta)
     valor = simulador.valor(r, precios, hasta)
     ganancia = valor - capital
@@ -72,9 +74,13 @@ def generar(catalogo: pd.DataFrame, noticias: list[nt.Noticia], precios: dict[st
         cambio = _cambio_semana(precios[t], hasta) if t in precios else None
         n = len([x for x in noticias if x.ticker == t and 0 <= (hasta - x.fecha).days <= 7])
         cambio_txt = "sin datos" if cambio is None else f"<span class='{_clase(cambio)}'>{'+' if cambio > 0 else '−'}{_pct(cambio)}</span>"
-        filas_emp.append(f"<tr><td><a href='resumen.html#{t.replace('.', '-')}'>{html.escape(f['nombre'])}</a></td>"
+        filas_emp.append(f"<tr><td><a href='#{t.replace('.', '-')}'>{html.escape(f['nombre'])}</a></td>"
                          f"<td>{cambio_txt}</td><td>{n}</td></tr>")
 
+    bloques = "".join(
+        f"<details id='{f['ticker'].replace('.', '-')}'><summary><strong>{html.escape(f['nombre'])}</strong></summary>"
+        f"<div class='bloque'>{detalles.get(f['ticker'], '<p>Sin datos.</p>')}</div></details>"
+        for _, f in catalogo.iterrows())
     glosario = "".join(f"<li><strong>{html.escape(a)}:</strong> {html.escape(b)}</li>" for a, b in GLOSARIO)
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
@@ -100,6 +106,13 @@ th,td{{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}}
 <p>Cambio del precio en la última semana y número de noticias. Pulsa el nombre para ver su gráfico y sus noticias.</p>
 <table><thead><tr><th>Empresa</th><th>Última semana</th><th>Noticias</th></tr></thead>
 <tbody>{''.join(filas_emp)}</tbody></table></section>
+<section><h2>Detalle por empresa</h2>
+<p>Pulsa una empresa para ver su gráfico, sus noticias recientes y lo que pasó antes en casos parecidos.</p>
+{bloques}</section>
 <section><h2>3. Palabras básicas</h2><ul>{glosario}</ul></section>
-</main></body></html>
+</main>
+<script>
+function abrirDestino(){{var d=location.hash&&document.querySelector(location.hash);if(d&&d.tagName==='DETAILS'){{d.open=true;d.scrollIntoView();}}}}
+window.addEventListener('hashchange',abrirDestino);abrirDestino();
+</script></body></html>
 """
