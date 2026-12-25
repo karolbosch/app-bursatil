@@ -8,7 +8,7 @@ Uso personal. No es asesoramiento financiero: la app muestra datos, cálculos e 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Cartera, riesgo e indicadores técnicos | Hecha y revisada |
-| 2 | Catálogo de instrumentos y universo | Hecha; falta el universo final de 50 a 100 valores |
+| 2 | Catálogo de instrumentos y universo | Universo parcial: 35 valores del Ibex 35 con ticker verificado. Faltan ISIN, sector y un segundo índice para llegar a 50 |
 | 3 | Motores de corto, medio y largo plazo | Hecha; revisión de diseño pendiente |
 | 4 | Backtesting sin anticipación y paper trading | Hecha y revisada |
 | 5 | Noticias por empresa, impacto y asistente | Hecha; interfaz en borrador |
@@ -37,7 +37,7 @@ Hay 92 pruebas. La de descarga usa un RSS de muestra; la descarga real se ha com
 
 ## Datos
 
-- `datos/catalogo.csv`: instrumentos de prueba (pendiente de completar con ISIN y datos verificados).
+- `datos/catalogo.csv`: los 35 valores del Ibex 35. Cada ticker tiene cotización real comprobada. ISIN, sector, capitalización, KID y disponibilidad para residentes en España están pendientes.
 - `datos/noticias_empresas.csv`: titulares descargados, con fuente y enlace.
 - `datos/tipos_manuales.csv`: correcciones a mano del tipo de una noticia. Tienen prioridad sobre las reglas.
 - `datos/cartera_prueba.csv`: cartera ficticia, solo para probar los cálculos.

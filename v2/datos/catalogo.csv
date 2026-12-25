@@ -1,4 +1,36 @@
 nombre,ticker,isin,mercado,pais,sector,divisa,capitalizacion,tipo,horario,liquidez,disponible_residentes_es,kid_prips,fuente
-Iberdrola,IBE.MC,,BME,España,Utilities,EUR,,accion,,,,,manual (verificar ISIN)
-Banco Santander,SAN.MC,,BME,España,Financial Services,EUR,,accion,,,,,manual (verificar ISIN)
-Apple Inc.,AAPL,,NMS,United States,Technology,USD,,accion,,,,,yahoo (sin verificar)
+Acciona,ANA.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Acciona Energías,ANE.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Acerinox,ACX.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+ACS,ACS.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Aena,AENA.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Amadeus,AMS.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+ArcelorMittal,MTS.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Banco Sabadell,SAB.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Banco Santander,SAN.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Bankinter,BKT.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+BBVA,BBVA.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+CaixaBank,CABK.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Cellnex,CLNX.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Colonial,COL.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Enagás,ENG.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Endesa,ELE.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Ferrovial,FER.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Fluidra,FDR.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Grifols,GRF.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+IAG,IAG.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Iberdrola,IBE.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Inditex,ITX.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Indra,IDR.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Logista,LOG.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Mapfre,MAP.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Merlin Properties,MRL.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Naturgy,NTGY.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Puig,PUIG.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Redeia,RED.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Repsol,REP.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Rovi,ROVI.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Sacyr,SCYR.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Solaria,SLR.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Telefónica,TEF.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo
+Unicaja,UNI.MC,,BME,España,,EUR,,accion,,,,,Lista del IBEX 35 (Bankinter); ticker verificado con cotización de Yahoo

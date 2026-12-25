@@ -45,6 +45,7 @@ ul.noticias li { padding:8px 0; border-top:1px solid var(--linea); }
 .etiqueta { display:inline-block; font-size:.75rem; border:1px solid var(--linea); border-radius:999px; padding:0 8px; margin-right:4px; }
 a { color:var(--acento); }
 table { width:100%; border-collapse:collapse; font-size:.9rem; }
+.tabla { overflow-x:auto; -webkit-overflow-scrolling:touch; }
 th, td { text-align:left; padding:6px 4px; border-top:1px solid var(--linea); }
 th { color:var(--suave); font-weight:600; }
 .pocos { color:var(--aviso); font-size:.8rem; }
@@ -89,8 +90,8 @@ def _bloque_impacto(ticker: str, impactos_df: pd.DataFrame) -> str:
             f"<td>{int((v > 0).sum())} de {len(v)}{aviso}</td></tr>"
         )
     return (
-        "<table><tr><th>Sesiones</th><th>Casos</th><th>Media frente al índice</th><th>Veces por encima</th></tr>"
-        + "".join(filas) + "</table>"
+        "<div class='tabla'><table><tr><th>Sesiones</th><th>Casos</th><th>Media frente al índice</th><th>Veces por encima</th></tr>"
+        + "".join(filas) + "</table></div>"
         + "<p class='meta'>Asociación en el pasado, no causa ni predicción.</p>"
     )
 
@@ -108,6 +109,7 @@ def generar_html(catalogo: pd.DataFrame, noticias: list[nt.Noticia], impactos_df
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Noticias e impacto por empresa</title><style>{CSS}</style></head>
 <body>
 <h1>Noticias e impacto por empresa</h1>
