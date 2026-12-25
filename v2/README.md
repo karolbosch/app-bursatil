@@ -23,6 +23,7 @@ Uso personal. No es asesoramiento financiero: la app muestra datos, cálculos e 
 - `backtest.py`: simulación sin anticipación (decisión al cierre de t, ejecución al cierre de t+1) y simulador paper.
 - `noticias.py`: descarga de Google News por empresa, clasificación (hecho, previsión, opinión, cotización) y correcciones manuales.
 - `impacto.py`: rendimiento tras cada noticia a 1, 3 y 5 sesiones, frente al índice de su mercado.
+- `explicar.py`: movimientos de 3 % o más con noticias publicadas antes o el mismo día (nunca posteriores), noticias de los últimos 7 días e historial por tipo. Solo muestra coincidencias; no atribuye causas ni predice dirección.
 - `asistente.py`: consultas sobre noticias e impacto. No ejecuta operaciones.
 - `pantalla.py`: genera la pantalla estática de noticias e impacto (borrador, sin publicar).
 

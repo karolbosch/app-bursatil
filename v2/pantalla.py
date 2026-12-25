@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import explicar
 import impacto
 import noticias as nt
 from impacto import MINIMO_CASOS, VENTANAS
@@ -96,15 +97,58 @@ def _bloque_impacto(ticker: str, impactos_df: pd.DataFrame) -> str:
     )
 
 
+def _lista_noticias_html(noticias_lista) -> str:
+    items = []
+    for n in noticias_lista:
+        titulo = _e(n.titular)
+        if n.url:
+            titulo = f"<a href='{_e(n.url)}' rel='noopener'>{titulo}</a>"
+        items.append(
+            f"<li><span class='meta'>{n.fecha.isoformat()} · {_e(n.fuente or 'sin fuente')}</span><br>"
+            f"<span class='etiqueta'>{_e(ETIQUETAS.get(n.tipo, n.tipo))}</span>{titulo}</li>"
+        )
+    return "<ul class='noticias'>" + "".join(items) + "</ul>"
+
+
+def bloque_explicacion(movimientos, recientes_lista, historial: dict) -> str:
+    """Movimientos grandes con noticias asociadas, noticias recientes e historial por tipo."""
+    partes = ["<h3>Movimientos grandes y noticias asociadas</h3>"]
+    if not movimientos:
+        partes.append("<p class='meta'>No hay sesiones con variación de 3 % o más en los últimos dos años.</p>")
+    for m in movimientos[:15]:
+        frase = explicar.frase_movimiento(m)
+        partes.append(f"<p><strong>{_e(frase)}</strong></p>")
+        if m.noticias:
+            partes.append(_lista_noticias_html(m.noticias))
+    partes.append("<h3>Noticias de los últimos 7 días</h3>")
+    if recientes_lista:
+        partes.append(_lista_noticias_html(recientes_lista))
+    else:
+        partes.append("<p class='meta'>No hay noticias guardadas de los últimos 7 días.</p>")
+    partes.append("<h3>Qué dice el historial de cada tipo en este valor</h3>")
+    if historial:
+        partes.append("<ul class='historial'>" + "".join(
+            f"<li>{_e(explicar.frase_historial(tipo, h))}</li>" for tipo, h in historial.items()) + "</ul>")
+    else:
+        partes.append("<p class='meta'>Sin historial suficiente.</p>")
+    partes.append(
+        "<p class='meta'>Una noticia cercana a un movimiento solo es una coincidencia: "
+        "no demuestra que la causara. Esta pantalla no dice hacia dónde irá el precio.</p>"
+    )
+    return "".join(partes)
+
+
 def generar_html(catalogo: pd.DataFrame, noticias: list[nt.Noticia], impactos_df: pd.DataFrame,
-                 generado: str) -> str:
+                 generado: str, explicaciones: dict[str, str] | None = None) -> str:
+    explicaciones = explicaciones or {}
     bloques = []
     for i, (_, f) in enumerate(catalogo.iterrows()):
         abierto = " open" if i == 0 else ""
         bloques.append(
             f"<details{abierto}><summary><h2>{_e(f['nombre'])}</h2><span class='meta'>{_e(f['ticker'])}</span></summary>"
             f"<div class='bloque'><h3>Últimas noticias</h3>{_bloque_noticias(f['ticker'], noticias)}"
-            f"<h3>Impacto pasado</h3>{_bloque_impacto(f['ticker'], impactos_df)}</div></details>"
+            f"<h3>Impacto pasado</h3>{_bloque_impacto(f['ticker'], impactos_df)}"
+            f"{explicaciones.get(f['ticker'], '')}</div></details>"
         )
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
@@ -117,7 +161,7 @@ def generar_html(catalogo: pd.DataFrame, noticias: list[nt.Noticia], impactos_df
 <div class='aviso-general'>
 Esto es información, no recomendación. Las etiquetas son automáticas y pueden equivocarse.
 El impacto mide lo que pasó en el pasado frente al índice; no predice el futuro ni prueba una causa.
-Esta pantalla no compra ni vende nada.
+Esta pantalla no compra ni vende nada y no dice hacia dónde irá el precio.
 </div>
 {''.join(bloques)}
 <footer>Borrador para revisión de diseño. No publicado.</footer>
