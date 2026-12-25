@@ -70,14 +70,24 @@ def generar(catalogo: pd.DataFrame, noticias: list[nt.Noticia], precios: dict[st
     if avisos:
         resumen_sim += f"<p><strong>Avisos:</strong></p><ul>{avisos}</ul>"
 
-    filas_emp = []
+    filas_sube, filas_baja, sin_datos = [], [], []
     for _, f in catalogo.iterrows():
         t = f["ticker"]
         cambio = _cambio_semana(precios[t], hasta) if t in precios else None
         n = len([x for x in noticias if x.ticker == t and 0 <= (hasta - x.fecha).days <= 7])
-        cambio_txt = "sin datos" if cambio is None else f"<span class='{_clase(cambio)}'>{'+' if cambio > 0 else '−'}{_pct(cambio)}</span>"
-        filas_emp.append(f"<tr><td><a href='#{t.replace('.', '-')}'>{html.escape(f['nombre'])}</a></td>"
-                         f"<td>{cambio_txt}</td><td>{n}</td></tr>")
+        enlace = f"<td><a href='#{t.replace('.', '-')}'>{html.escape(f['nombre'])}</a></td>"
+        if cambio is None:
+            sin_datos.append(f"<tr>{enlace}<td>sin datos</td><td>{n}</td></tr>")
+            continue
+        celda = f"<span class='{_clase(cambio)}'>{'+' if cambio > 0 else '−'}{_pct(cambio)}</span>"
+        fila = (cambio, f"<tr>{enlace}<td>{celda}</td><td>{n}</td></tr>")
+        (filas_sube if cambio > 0 else filas_baja).append(fila)
+    filas_sube.sort(key=lambda x: -x[0])
+    filas_baja.sort(key=lambda x: x[0])
+    cabecera = "<thead><tr><th>Empresa</th><th>Cambio en la semana</th><th>Noticias</th></tr></thead>"
+    tabla_sube = "<table>" + cabecera + "<tbody>" + "".join(x[1] for x in filas_sube) + "</tbody></table>"
+    tabla_baja = "<table>" + cabecera + "<tbody>" + "".join(x[1] for x in filas_baja) + "</tbody></table>"
+    tabla_sin = ("<table>" + cabecera + "<tbody>" + "".join(sin_datos) + "</tbody></table>") if sin_datos else ""
 
     bloques = "".join(
         f"<details id='{f['ticker'].replace('.', '-')}'><summary><strong>{html.escape(f['nombre'])}</strong></summary>"
@@ -105,9 +115,12 @@ th,td{{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}}
 <p>Dinero simulado, sin riesgo real. Tú decides cada compra y cada venta en el archivo de operaciones.</p>
 {resumen_sim}</section>
 <section><h2>2. Empresas de la semana</h2>
-<p>Cambio del precio en la última semana y número de noticias. Pulsa el nombre para ver su gráfico y sus noticias.</p>
-<table><thead><tr><th>Empresa</th><th>Última semana</th><th>Noticias</th></tr></thead>
-<tbody>{''.join(filas_emp)}</tbody></table></section>
+<h3>Han subido esta semana ({len(filas_sube)})</h3>
+{tabla_sube}
+<h3>Han bajado esta semana ({len(filas_baja)})</h3>
+{tabla_baja}
+{('<h3>Sin datos</h3>' + tabla_sin) if sin_datos else ''}
+<p>Solo describe lo que se ha movido. No dice si es bueno o malo.</p></section>
 <section><h2>Detalle por empresa</h2>
 <p>Pulsa una empresa para ver su gráfico, sus noticias recientes y lo que pasó antes en casos parecidos.</p>
 {bloques}</section>
