@@ -54,9 +54,14 @@ def conclusion(nombre: str, ticker: str, noticias_empresa: list[nt.Noticia], ser
         cerca = [n for n in noticias_empresa if n.fecha in (d, date.fromordinal(d.toordinal() - 1))
                  and n.tipo in TIPOS_UTILES]
         frase = (f"<p>El {d.day}/{d.month} {_verbo(v)} un {_pct(v)}. ")
-        if cerca:
-            frase += "Ese día o el anterior aparecen estas noticias: " + "; ".join(
-                f"«{html.escape(n.titular)}» ({ETIQUETA[n.tipo]})" for n in cerca[:3]) + "."
+        hechos = [n for n in cerca if n.tipo == "hecho"]
+        if hechos:
+            frase += (f"Posible explicación, según el titular: «{html.escape(hechos[0].titular)}» (hecho). "
+                      "Es una hipótesis: el titular no demuestra que sea la causa.")
+        elif cerca:
+            frase += ("No hay ningún hecho ese día, solo opiniones o previsiones: «"
+                      + html.escape(cerca[0].titular) + "» (" + ETIQUETA[cerca[0].tipo] + "). "
+                      "Ninguna explica el movimiento con datos nuevos.")
         else:
             frase += "No aparece ninguna noticia de tipo hecho, previsión u opinión; los datos no explican ese movimiento."
         partes.append(frase + "</p>")
