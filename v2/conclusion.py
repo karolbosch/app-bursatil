@@ -33,14 +33,14 @@ def _verbo(x: float) -> str:
 
 
 def conclusion(nombre: str, ticker: str, noticias_empresa: list[nt.Noticia], serie: pd.Series,
-               indice: pd.Series, hasta: date) -> str:
+               indice: pd.Series, hasta: date, nombre_indice: str = "Ibex 35") -> str:
     semana = _rend(serie, hasta, 5)
     semana_i = _rend(indice, hasta, 5)
     if semana is None:
         return "<p>No hay datos de precio suficientes para una conclusión.</p>"
     partes = [f"<p><strong>Conclusión de la semana:</strong> {html.escape(nombre)} {_verbo(semana)} un "
               f"{_pct(semana)} en la última semana"
-              + (f", mientras el Ibex 35 {_verbo(semana_i)} un {_pct(semana_i)}." if semana_i is not None else ".")
+              + (f", mientras el {html.escape(nombre_indice)} {_verbo(semana_i)} un {_pct(semana_i)}." if semana_i is not None else ".")
               + "</p>"]
 
     s = serie[serie.index.date <= hasta].dropna()

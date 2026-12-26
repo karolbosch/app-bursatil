@@ -160,7 +160,7 @@ def _panel_mercado(m: dict, noticias: list[nt.Noticia], hasta: date,
     tabla_sin = ("<table>" + cab + "<tbody>" + "".join(sin_datos) + "</tbody></table>") if sin_datos else ""
     bloques = "".join(
         f"<details id='{m['id']}-{f['ticker'].replace('.', '-')}'><summary><strong>{html.escape(f['nombre'])}</strong></summary>"
-        f"<div class='bloque'>{conclusiones.get(f['ticker'], '')}{detalles.get(f['ticker'], '<p>Sin datos.</p>')}</div></details>"
+        f"<div class='bloque'>{conclusiones.get(f"{m['id']}|{f['ticker']}", '')}{detalles.get(f"{m['id']}|{f['ticker']}", '<p>Sin datos.</p>')}</div></details>"
         for _, f in m["catalogo"].iterrows())
     return f"""<div class='panel' id='{m['id']}'>
 <section><h2>Esta semana en {html.escape(m['nombre'])}</h2>
@@ -211,6 +211,7 @@ th,td{{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}}
 <p>Datos hasta el {hasta.isoformat()}. Es información para aprender, no un consejo de compra ni de venta.</p>
 <nav class='pestanas' role='tablist'>{botones}
 <button role='tab' data-tab='t-simulador'>Mi simulador</button>
+<button role='tab' data-tab='t-renta'>Renta fija y cuentas</button>
 <button role='tab' data-tab='t-glosario'>Palabras básicas</button>
 </nav>
 {paneles}
@@ -228,6 +229,28 @@ th,td{{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}}
 <button id='sim-borrar' class='boton secundario'>Borrar todo</button>
 </div>
 <div id='sim-resumen'></div></section></div>
+<div class='panel' id='t-renta'>
+<section><h2>Renta fija y cuentas</h2>
+<p>Calcula lo que habría dado una inversión con un tipo ya fijado. Escribe el tipo que aparece en el resultado oficial de la subasta o en tu cuenta. No predice el tipo futuro.</p>
+<h3>Letras del Tesoro</h3>
+<div class='formulario'>
+<label>Importe a invertir (€) <input type='number' id='rf-l-importe' min='0' step='100' value='5000'></label>
+<label>Tipo marginal de la subasta (%) <input type='number' id='rf-l-tipo' min='0' step='0.001' value='2.726'></label>
+<label>Días hasta el vencimiento <input type='number' id='rf-l-dias' min='1' step='1' value='84'></label>
+<label>Comisión (%) <input type='number' id='rf-l-com' min='0' step='0.01' value='0'></label>
+<button id='rf-l-calc' class='boton'>Calcular letra</button>
+</div>
+<div id='rf-l-res'></div>
+<h3>Cuenta remunerada</h3>
+<div class='formulario'>
+<label>Saldo (€) <input type='number' id='rf-c-saldo' min='0' step='100' value='10000'></label>
+<label>Tipo anual de la cuenta (%) <input type='number' id='rf-c-tasa' min='0' step='0.01' value='2'></label>
+<label>Días <input type='number' id='rf-c-dias' min='1' step='1' value='365'></label>
+<button id='rf-c-calc' class='boton'>Calcular cuenta</button>
+</div>
+<div id='rf-c-res'></div>
+<p><small>Letras: base actual/360. Cuenta: intereses simples, base actual/365, sin comisiones. Son cálculos de ejemplo con los tipos que escribas.</small></p>
+</section></div>
 <div class='panel' id='t-glosario'>
 <section><h2>Palabras básicas</h2><ul>{glosario}</ul></section></div>
 </main>
@@ -237,6 +260,12 @@ function mostrar(id){{document.querySelectorAll('.panel').forEach(function(p){{p
 document.querySelectorAll('.pestanas button').forEach(function(b){{b.addEventListener('click',function(){{mostrar(b.dataset.tab);window.scrollTo(0,0);}});}});
 function abrirDestino(){{var d=location.hash&&document.querySelector(location.hash);if(d&&d.tagName==='DETAILS'){{var panel=d.closest('.panel');if(panel)mostrar(panel.id);d.open=true;d.scrollIntoView();}}}}
 window.addEventListener('hashchange',abrirDestino);abrirDestino();
+function eur(x){{return x.toLocaleString('es-ES',{{minimumFractionDigits:2,maximumFractionDigits:2}})+' €';}}
+function num(id){{return parseFloat(document.getElementById(id).value)||0;}}
+function calcLetra(importe,tipo,dias,com){{var precio=100/(1+tipo/100*dias/360);var coste=importe*(1+com/100);var cobro=importe/precio*100;var b=cobro-coste;return {{precio:precio,coste:coste,cobro:cobro,beneficio:b,rent:coste?b/coste*100:0}};}}
+function calcCuenta(saldo,tasa,dias){{var i=saldo*tasa/100*dias/365;return {{intereses:i,final:saldo+i,rent:saldo?i/saldo*100:0}};}}
+document.getElementById('rf-l-calc').addEventListener('click',function(){{var r=calcLetra(num('rf-l-importe'),num('rf-l-tipo'),num('rf-l-dias'),num('rf-l-com'));document.getElementById('rf-l-res').innerHTML="<p>Precio por cada 100 €: "+r.precio.toFixed(3).replace('.',',')+"</p><p>Coste total: "+eur(r.coste)+"</p><p>Cobro al vencimiento: "+eur(r.cobro)+"</p><p>Beneficio bruto: "+eur(r.beneficio)+" ("+r.rent.toFixed(2).replace('.',',')+" %)</p>";}});
+document.getElementById('rf-c-calc').addEventListener('click',function(){{var r=calcCuenta(num('rf-c-saldo'),num('rf-c-tasa'),num('rf-c-dias'));document.getElementById('rf-c-res').innerHTML="<p>Intereses: "+eur(r.intereses)+"</p><p>Saldo final: "+eur(r.final)+"</p><p>Rentabilidad del periodo: "+r.rent.toFixed(2).replace('.',',')+" %</p>";}});
 if(!location.hash)mostrar('{mercados[0]['id']}');
 </script></body></html>
 """

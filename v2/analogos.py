@@ -103,7 +103,8 @@ def _frase_analogo(a: Analogo) -> str:
 
 
 def bloque_resumen(ticker: str, noticias_empresa: list[Noticia], historico: list[Noticia],
-                   precios: dict[str, pd.Series], indice: pd.Series, hasta: date) -> str:
+                   precios: dict[str, pd.Series], indice: pd.Series, hasta: date,
+                   nombre_indice: str = "Ibex 35") -> str:
     recientes = [n for n in noticias_empresa if 0 <= (hasta - n.fecha).days <= DIAS_RECIENTES
                  and n.tipo not in impacto.EXCLUIDOS]
     if not recientes:
@@ -120,7 +121,7 @@ def bloque_resumen(ticker: str, noticias_empresa: list[Noticia], historico: list
         if not A:
             partes.append("<p>No hay noticias anteriores con palabras parecidas, así que no hay nada que comparar.</p></div>")
             continue
-        partes.append(f"<p>Noticias parecidas anteriores ({len(A)}), y lo que hizo la acción después frente al Ibex:</p><ul>")
+        partes.append(f"<p>Noticias parecidas anteriores ({len(A)}), y lo que hizo la acción después frente al {_html.escape(nombre_indice)}:</p><ul>")
         for a in A:
             partes.append(f"<li>{a.noticia.fecha.day}/{a.noticia.fecha.month}/{a.noticia.fecha.year}: "
                           f"<em>{_html.escape(a.noticia.titular)}</em><br>{_frase_analogo(a)}</li>")
@@ -136,7 +137,7 @@ def bloque_resumen(ticker: str, noticias_empresa: list[Noticia], historico: list
     return "".join(partes)
 
 
-def historial_relevante(recientes_con_analogos: list[list[Analogo]]) -> str:
+def historial_relevante(recientes_con_analogos: list[list[Analogo]], nombre_indice: str = "Ibex 35") -> str:
     """Cuántas veces subió o bajó la acción tras noticias parecidas, por ventana. Solo historia."""
     filas = []
     for k in impacto.VENTANAS:
@@ -151,7 +152,7 @@ def historial_relevante(recientes_con_analogos: list[list[Analogo]]) -> str:
     if not filas:
         return "<p>No hay suficientes noticias parecidas en el historial para calcular nada.</p>"
     return ("<p><strong>Lo que pasó en el pasado con noticias parecidas</strong> "
-            "(frente al Ibex 35; no predice lo que pasará):</p><ul>" + "".join(filas) + "</ul>")
+            f"(frente al {_html.escape(nombre_indice)}; no predice lo que pasará):</p><ul>" + "".join(filas) + "</ul>")
 
 
 def marcas_grafico(noticias_empresa: list[Noticia], serie: pd.Series, anos: int = 2,
@@ -169,7 +170,7 @@ def marcas_grafico(noticias_empresa: list[Noticia], serie: pd.Series, anos: int 
 
 
 def bloque_empresa_resumen(f, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
-                           indice: pd.Series, hasta: date) -> str:
+                           indice: pd.Series, hasta: date, nombre_indice: str = "Ibex 35") -> str:
     import grafico
     import pantalla
     t = f["ticker"]
@@ -182,8 +183,8 @@ def bloque_empresa_resumen(f, noticias_todas: list[Noticia], precios: dict[str, 
                  and n.tipo not in impacto.EXCLUIDOS]
     grupos = [buscar_analogos(n, del_ultimo_ano, precios, indice) for n in recientes]
     return ("<h3>Gráfico de dos años</h3>" + grafico_html +
-            "<h3>Lo relevante ahora</h3>" + bloque_resumen(t, propias, del_ultimo_ano, precios, indice, hasta) +
-            "<h3>Historial del último año ante noticias parecidas</h3>" + historial_relevante(grupos))
+            "<h3>Lo relevante ahora</h3>" + bloque_resumen(t, propias, del_ultimo_ano, precios, indice, hasta, nombre_indice) +
+            "<h3>Historial del último año ante noticias parecidas</h3>" + historial_relevante(grupos, nombre_indice))
 
 
 def linea_resumen(f, noticias_todas: list[Noticia], precios: dict[str, pd.Series],
